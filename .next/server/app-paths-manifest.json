@@ -1,0 +1,5 @@
+{
+  "/api/game/public/route": "app/api/game/public/route.js",
+  "/admin/page": "app/admin/page.js",
+  "/game/page": "app/game/page.js"
+}
