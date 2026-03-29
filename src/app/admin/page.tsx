@@ -1,0 +1,181 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import dynamic from 'next/dynamic'
+import TeamManager from '@/components/admin/TeamManager'
+import { Game, Team, Seeker, Ping } from '@/lib/types'
+
+const LocationPicker = dynamic(() => import('@/components/admin/LocationPicker'), { ssr: false })
+const BoundaryEditor = dynamic(() => import('@/components/admin/BoundaryEditor'), { ssr: false })
+
+type TeamWithRelations = Team & { seekers: Seeker[]; pings: Ping[] }
+
+export default function AdminPage() {
+  const [authed, setAuthed] = useState(false)
+  const [password, setPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+
+  const [game, setGame] = useState<Game | null>(null)
+  const [teams, setTeams] = useState<TeamWithRelations[]>([])
+
+  const [boundaryPoints, setBoundaryPoints] = useState<[number, number][]>([])
+
+  useEffect(() => {
+    if (localStorage.getItem('admin_authed') === 'true') {
+      setAuthed(true)
+    }
+  }, [])
+
+  const fetchData = useCallback(async () => {
+    const [gameRes, teamsRes] = await Promise.all([
+      fetch('/api/game'),
+      fetch('/api/teams'),
+    ])
+    const gameData = await gameRes.json()
+    const teamsData = await teamsRes.json()
+    setGame(gameData)
+    setTeams(teamsData)
+    if (gameData.boundary_polygon?.length) {
+      setBoundaryPoints(gameData.boundary_polygon)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (authed) fetchData()
+  }, [authed, fetchData])
+
+  const handleLogin = async () => {
+    const res = await fetch('/api/admin/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    })
+    if (res.ok) {
+      localStorage.setItem('admin_authed', 'true')
+      setAuthed(true)
+      setAuthError('')
+    } else {
+      setAuthError('Wrong password')
+    }
+  }
+
+  const handlePin = async (lat: number, lng: number) => {
+    await fetch('/api/game', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pinned_lat: lat, pinned_lng: lng }),
+    })
+    setGame(prev => prev ? { ...prev, pinned_lat: lat, pinned_lng: lng } : prev)
+  }
+
+  const handleAddBoundaryPoint = (lat: number, lng: number) => {
+    setBoundaryPoints(prev => [...prev, [lat, lng]])
+  }
+
+  const handleSaveBoundary = async () => {
+    await fetch('/api/game', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ boundary_polygon: boundaryPoints }),
+    })
+    setGame(prev => prev ? { ...prev, boundary_polygon: boundaryPoints } : prev)
+  }
+
+  const handleCreateTeam = async (name: string) => {
+    await fetch('/api/teams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+    await fetchData()
+  }
+
+  const handleDeleteTeam = async (teamId: string) => {
+    if (!confirm('Delete this team?')) return
+    await fetch(`/api/teams/${teamId}`, { method: 'DELETE' })
+    await fetchData()
+  }
+
+  const handleRechargeTeam = async (teamId: string) => {
+    await fetch(`/api/teams/${teamId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ can_ping: true }),
+    })
+    await fetchData()
+  }
+
+  const handleRechargeAll = async () => {
+    await fetch('/api/teams/recharge-all', { method: 'POST' })
+    await fetchData()
+  }
+
+  if (!authed) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-950 text-white">
+        <div className="w-80">
+          <h1 className="text-2xl font-bold mb-4">Admin</h1>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+            placeholder="Password"
+            className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 mb-2 text-white"
+          />
+          {authError && <p className="text-red-400 text-sm mb-2">{authError}</p>}
+          <button
+            onClick={handleLogin}
+            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-500"
+          >
+            Enter
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-950 text-white p-6 max-w-2xl mx-auto">
+      <h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Your Location</h2>
+        <p className="text-sm text-gray-400 mb-2">Click the map to set your hiding spot.</p>
+        <LocationPicker
+          pinned={game?.pinned_lat && game?.pinned_lng
+            ? { lat: game.pinned_lat, lng: game.pinned_lng }
+            : null}
+          onPin={handlePin}
+        />
+        {game?.pinned_lat && game?.pinned_lng && (
+          <p className="text-sm text-green-400 mt-1">
+            Pinned: {game.pinned_lat.toFixed(6)}, {game.pinned_lng.toFixed(6)}
+          </p>
+        )}
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Play Area Boundary</h2>
+        <p className="text-sm text-gray-400 mb-2">Click to add points. Need at least 3 for a polygon.</p>
+        <BoundaryEditor
+          points={boundaryPoints}
+          onAddPoint={handleAddBoundaryPoint}
+          onClear={() => setBoundaryPoints([])}
+          onSave={handleSaveBoundary}
+        />
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold mb-2">Teams</h2>
+        <TeamManager
+          teams={teams}
+          onCreateTeam={handleCreateTeam}
+          onDeleteTeam={handleDeleteTeam}
+          onRechargeTeam={handleRechargeTeam}
+          onRechargeAll={handleRechargeAll}
+        />
+      </section>
+    </main>
+  )
+}
