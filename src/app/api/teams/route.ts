@@ -5,7 +5,7 @@ import { GAME_ID } from '@/lib/constants'
 export async function GET() {
   const { data: teams, error } = await supabaseAdmin
     .from('teams')
-    .select('*, seekers(*), pings(distance, created_at)')
+    .select('*, seekers(*), pings(*)')
     .eq('game_id', GAME_ID)
     .order('created_at', { ascending: true })
 
