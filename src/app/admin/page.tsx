@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import TeamManager from '@/components/admin/TeamManager'
+import { supabase } from '@/lib/supabase/client'
 import { Game, Team, Seeker, Ping } from '@/lib/types'
 
 const LocationPicker = dynamic(() => import('@/components/admin/LocationPicker'), { ssr: false })
@@ -42,6 +43,29 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (authed) fetchData()
+  }, [authed, fetchData])
+
+  useEffect(() => {
+    if (!authed) return
+
+    const pingsChannel = supabase
+      .channel('admin-pings')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pings' }, () => {
+        fetchData()
+      })
+      .subscribe()
+
+    const teamsChannel = supabase
+      .channel('admin-teams')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'teams' }, () => {
+        fetchData()
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(pingsChannel)
+      supabase.removeChannel(teamsChannel)
+    }
   }, [authed, fetchData])
 
   const handleLogin = async () => {

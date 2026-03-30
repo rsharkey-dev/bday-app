@@ -1,5 +1,9 @@
 {
   "/api/game/public/route": "app/api/game/public/route.js",
+  "/api/teams/route": "app/api/teams/route.js",
+  "/api/game/route": "app/api/game/route.js",
+  "/api/ping/route": "app/api/ping/route.js",
+  "/api/teams/[teamId]/route": "app/api/teams/[teamId]/route.js",
   "/admin/page": "app/admin/page.js",
   "/game/page": "app/game/page.js"
 }
