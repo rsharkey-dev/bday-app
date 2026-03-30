@@ -1,20 +1,23 @@
 {
   "app/admin/page.tsx -> @/components/admin/BoundaryEditor": {
-    "id": "app/admin/page.tsx -> @/components/admin/BoundaryEditor",
+    "id": 4622,
     "files": [
-      "static/chunks/_app-pages-browser_src_components_admin_BoundaryEditor_tsx.js"
+      "static/chunks/d0deef33.45bccf931ff63787.js",
+      "static/chunks/622.5953eb775439ae3f.js"
     ]
   },
   "app/admin/page.tsx -> @/components/admin/LocationPicker": {
-    "id": "app/admin/page.tsx -> @/components/admin/LocationPicker",
+    "id": 8596,
     "files": [
-      "static/chunks/_app-pages-browser_src_components_admin_LocationPicker_tsx.js"
+      "static/chunks/d0deef33.45bccf931ff63787.js",
+      "static/chunks/596.1a9731c261bdbadf.js"
     ]
   },
   "app/game/page.tsx -> @/components/map/GameMap": {
-    "id": "app/game/page.tsx -> @/components/map/GameMap",
+    "id": 1206,
     "files": [
-      "static/chunks/_app-pages-browser_src_components_map_GameMap_tsx.js"
+      "static/chunks/d0deef33.45bccf931ff63787.js",
+      "static/chunks/206.fdc35b99eaf03231.js"
     ]
   }
 }

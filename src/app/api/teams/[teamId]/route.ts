@@ -3,9 +3,9 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { teamId: string } }
+  { params }: { params: Promise<{ teamId: string }> }
 ) {
-  const { teamId } = params
+  const { teamId } = await params
 
   const { data, error } = await supabaseAdmin
     .from('teams')
@@ -19,9 +19,9 @@ export async function GET(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { teamId: string } }
+  { params }: { params: Promise<{ teamId: string }> }
 ) {
-  const { teamId } = params
+  const { teamId } = await params
 
   const { error } = await supabaseAdmin
     .from('teams')
@@ -34,9 +34,9 @@ export async function DELETE(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { teamId: string } }
+  { params }: { params: Promise<{ teamId: string }> }
 ) {
-  const { teamId } = params
+  const { teamId } = await params
   const body = await req.json()
 
   const { data, error } = await supabaseAdmin
