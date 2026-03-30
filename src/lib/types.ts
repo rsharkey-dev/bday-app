@@ -38,3 +38,15 @@ export interface Session {
   displayName: string
   teamName: string
 }
+
+export interface Photo {
+  id: string
+  team_id: string
+  seeker_id: string | null
+  seeker_name: string
+  lat: number
+  lng: number
+  storage_path: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: string
+}

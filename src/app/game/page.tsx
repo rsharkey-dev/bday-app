@@ -7,8 +7,11 @@ import { Ping, Team } from '@/lib/types'
 import { TEAM_COLORS } from '@/lib/constants'
 import { useSession } from '@/hooks/useSession'
 import { useTeamRealtime } from '@/hooks/useTeamRealtime'
+import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
 import TeamInfo from '@/components/seeker/TeamInfo'
 import PingButton from '@/components/seeker/PingButton'
+import PhotoUpload from '@/components/seeker/PhotoUpload'
+import PhotoTimeline from '@/components/seeker/PhotoTimeline'
 
 const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
@@ -16,6 +19,7 @@ export default function GamePage() {
   const router = useRouter()
   const { session, loading: sessionLoading } = useSession()
   const { pings, canPing, addPing } = useTeamRealtime({ teamId: session?.teamId ?? '' })
+  const { photos } = usePhotoRealtime()
 
   const [boundary, setBoundary] = useState<[number, number][] | null>(null)
   const [teamColorMap, setTeamColorMap] = useState<Record<string, string>>({})
@@ -57,7 +61,7 @@ export default function GamePage() {
   return (
     <main className="min-h-screen bg-gray-950 text-white flex flex-col">
       <TeamInfo teamName={session.teamName} teamColor={teamColor} displayName={session.displayName} />
-      <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} />
+      <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} />
       <div className="p-4 space-y-3">
         {lastDistance !== null && (
           <p className="text-center text-lg">Distance: {lastDistance}m</p>
@@ -68,6 +72,8 @@ export default function GamePage() {
           canPing={canPing}
           onPingResult={handleNewPing}
         />
+        <PhotoUpload teamId={session.teamId} seekerId={session.seekerId} seekerName={session.displayName} />
+        <PhotoTimeline photos={photos} teamColorMap={teamColorMap} />
       </div>
     </main>
   )

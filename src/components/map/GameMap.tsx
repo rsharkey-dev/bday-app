@@ -2,15 +2,17 @@
 
 import { MapContainer, TileLayer, Polygon, Circle } from 'react-leaflet'
 import { MAP_CENTER } from '@/lib/constants'
-import { Ping } from '@/lib/types'
+import { Ping, Photo } from '@/lib/types'
+import PhotoMarker from './PhotoMarker'
 
 interface Props {
   boundary?: [number, number][] | null
   pings?: Ping[]
   teamColorMap?: Record<string, string>
+  photos?: Photo[]
 }
 
-export default function GameMap({ boundary, pings = [], teamColorMap = {} }: Props) {
+export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [] }: Props) {
   return (
     <div className="w-full rounded-lg overflow-hidden border border-gray-700" style={{ height: '60vh' }}>
       <MapContainer
@@ -43,6 +45,14 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {} }: Pro
             />
           )
         })}
+        {photos.map((photo) => (
+          <PhotoMarker
+            key={photo.id}
+            photo={photo}
+            color={teamColorMap[photo.team_id] ?? '#ffffff'}
+            supabaseUrl={process.env.NEXT_PUBLIC_SUPABASE_URL!}
+          />
+        ))}
       </MapContainer>
     </div>
   )

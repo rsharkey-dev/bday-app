@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import TeamManager from '@/components/admin/TeamManager'
+import PhotoQueue from '@/components/admin/PhotoQueue'
 import { supabase } from '@/lib/supabase/client'
 import { Game, Team, Seeker, Ping } from '@/lib/types'
 
@@ -188,6 +189,12 @@ export default function AdminPage() {
           onClear={() => setBoundaryPoints([])}
           onSave={handleSaveBoundary}
         />
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Photo Approvals</h2>
+        <p className="text-sm text-gray-400 mb-2">Review and approve photos from seekers.</p>
+        <PhotoQueue />
       </section>
 
       <section>
