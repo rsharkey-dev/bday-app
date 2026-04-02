@@ -15,6 +15,7 @@ import PhotoUpload from '@/components/seeker/PhotoUpload'
 import PhotoTimeline from '@/components/seeker/PhotoTimeline'
 import ChatFeed from '@/components/seeker/ChatFeed'
 import CollapsibleSection from '@/components/seeker/CollapsibleSection'
+import PowerInventory from '@/components/seeker/PowerInventory'
 
 const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
@@ -27,7 +28,9 @@ export default function GamePage() {
 
   const [boundary, setBoundary] = useState<[number, number][] | null>(null)
   const [teamColorMap, setTeamColorMap] = useState<Record<string, string>>({})
+  const [teams, setTeams] = useState<Team[]>([])
   const [lastDistance, setLastDistance] = useState<number | null>(null)
+  const [lastDirection, setLastDirection] = useState<string | null>(null)
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -45,17 +48,19 @@ export default function GamePage() {
 
     fetch('/api/teams')
       .then((r) => r.json())
-      .then((teams: Team[]) => {
+      .then((data: Team[]) => {
         const colorMap: Record<string, string> = {}
-        teams.forEach((t, i) => { colorMap[t.id] = TEAM_COLORS[i % TEAM_COLORS.length] })
+        data.forEach((t, i) => { colorMap[t.id] = TEAM_COLORS[i % TEAM_COLORS.length] })
         setTeamColorMap(colorMap)
+        setTeams(data)
       })
       .catch(() => {})
   }, [session])
 
-  function handleNewPing(ping: Ping) {
+  function handleNewPing(ping: Ping, direction?: string) {
     addPing(ping)
     setLastDistance(ping.distance)
+    setLastDirection(direction ?? null)
   }
 
   if (sessionLoading || !session) return null
@@ -68,7 +73,7 @@ export default function GamePage() {
       <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} />
       <div className="p-4 space-y-3">
         {lastDistance !== null && (
-          <p className="text-center text-lg">Distance: {lastDistance}m</p>
+          <p className="text-center text-lg">Distance: {lastDistance}m{lastDirection ? ` · ${lastDirection}` : ''}</p>
         )}
         <PingButton
           teamId={session.teamId}
@@ -78,6 +83,9 @@ export default function GamePage() {
           onPingResult={handleNewPing}
         />
         <PhotoUpload teamId={session.teamId} seekerId={session.seekerId} seekerName={session.displayName} />
+        <CollapsibleSection title="Powers" defaultOpen={false}>
+          <PowerInventory teamId={session.teamId} teams={teams} />
+        </CollapsibleSection>
         <CollapsibleSection title="Chat" defaultOpen={true}>
           <ChatFeed messages={messages} session={session} />
         </CollapsibleSection>
