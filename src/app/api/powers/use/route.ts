@@ -37,11 +37,50 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Cannot target your own team with a negative power' }, { status: 400 })
     }
     resolvedTargetTeamId = targetTeamId
+
+    // Check for an active shield on the target — atomically claim it
+    const { data: shield } = await supabaseAdmin
+      .from('team_shields')
+      .update({ consumed: true, consumed_by_inventory_id: inventoryId })
+      .eq('team_id', resolvedTargetTeamId)
+      .eq('consumed', false)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .select()
+      .single()
+
+    if (shield) {
+      // Redirect: power applies to the attacker instead
+      resolvedTargetTeamId = inventory.team_id
+    }
   } else {
     if (targetTeamId) {
       return NextResponse.json({ error: 'targetTeamId must not be provided for positive powers' }, { status: 400 })
     }
     resolvedTargetTeamId = inventory.team_id
+
+    // UNO Reverse: create a shield instead of a queue entry
+    if (power.effect?.kind === 'uno_reverse') {
+      const { error: markError } = await supabaseAdmin
+        .from('team_power_inventory')
+        .update({ used: true })
+        .eq('id', inventoryId)
+
+      if (markError) return NextResponse.json({ error: markError.message }, { status: 500 })
+
+      const { data: shield, error: shieldError } = await supabaseAdmin
+        .from('team_shields')
+        .insert({
+          team_id: inventory.team_id,
+          inventory_id: inventoryId,
+          power_id: inventory.power_id,
+        })
+        .select()
+        .single()
+
+      if (shieldError) return NextResponse.json({ error: shieldError.message }, { status: 500 })
+      return NextResponse.json(shield, { status: 201 })
+    }
   }
 
   const { data: maxRow } = await supabaseAdmin

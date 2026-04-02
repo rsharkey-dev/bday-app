@@ -34,7 +34,8 @@ export default function PingButton({ teamId, seekerId, canPing, displayName, onP
         return
       }
       const data = await res.json()
-      onPingResult(data.ping, data.direction)
+      const ping = { ...data.ping, distance: data.distance }
+      onPingResult(ping, data.direction)
     } catch {
       setError('Something went wrong')
     } finally {
