@@ -29,6 +29,43 @@ export interface Ping {
   lat: number
   lng: number
   distance: number
+  power_id: string | null
+  power_effect: PowerEffect | null
+  created_at: string
+}
+
+export type PowerEffect =
+  | { kind: 'fake_distance'; value: number }
+  | { kind: 'add_direction' }
+
+export interface PowerDefinition {
+  id: string
+  slug: string
+  name: string
+  description: string
+  type: 'positive' | 'negative'
+  effect: PowerEffect
+  created_at: string
+}
+
+export interface TeamPowerInventory {
+  id: string
+  team_id: string
+  power_id: string
+  used: boolean
+  created_at: string
+}
+
+export interface TeamPingQueue {
+  id: string
+  team_id: string
+  power_id: string
+  granted_by_team_id: string | null
+  inventory_id: string
+  position: number
+  consumed: boolean
+  consumed_at: string | null
+  ping_id: string | null
   created_at: string
 }
 

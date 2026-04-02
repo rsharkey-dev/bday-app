@@ -20,3 +20,22 @@ export function haversine(
 
   return R * c
 }
+
+const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
+
+export function cardinalDirection(
+  lat1: number, lng1: number,
+  lat2: number, lng2: number
+): string {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const lat1r = toRad(lat1)
+  const lat2r = toRad(lat2)
+  const dLng = toRad(lng2 - lng1)
+
+  const y = Math.sin(dLng) * Math.cos(lat2r)
+  const x = Math.cos(lat1r) * Math.sin(lat2r) - Math.sin(lat1r) * Math.cos(lat2r) * Math.cos(dLng)
+
+  const bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360
+  const index = Math.round(bearing / 45) % 8
+  return DIRECTIONS[index]
+}

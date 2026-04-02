@@ -9,7 +9,7 @@ interface Props {
   seekerId: string
   canPing: boolean
   displayName: string
-  onPingResult: (ping: Ping) => void
+  onPingResult: (ping: Ping, direction?: string) => void
 }
 
 export default function PingButton({ teamId, seekerId, canPing, displayName, onPingResult }: Props) {
@@ -34,7 +34,7 @@ export default function PingButton({ teamId, seekerId, canPing, displayName, onP
         return
       }
       const data = await res.json()
-      onPingResult(data.ping)
+      onPingResult(data.ping, data.direction)
     } catch {
       setError('Something went wrong')
     } finally {

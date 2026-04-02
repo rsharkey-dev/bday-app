@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import TeamManager from '@/components/admin/TeamManager'
 import PhotoQueue from '@/components/admin/PhotoQueue'
+import PowerGranter from '@/components/admin/PowerGranter'
 import { supabase } from '@/lib/supabase/client'
 import { Game, Team, Seeker, Ping } from '@/lib/types'
 
@@ -77,6 +78,7 @@ export default function AdminPage() {
     })
     if (res.ok) {
       localStorage.setItem('admin_authed', 'true')
+      sessionStorage.setItem('admin_password', password)
       setAuthed(true)
       setAuthError('')
     } else {
@@ -189,6 +191,11 @@ export default function AdminPage() {
           onClear={() => setBoundaryPoints([])}
           onSave={handleSaveBoundary}
         />
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Grant Power</h2>
+        <PowerGranter teams={teams} />
       </section>
 
       <section className="mb-8">

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { GAME_ID } from '@/lib/constants'
-import { haversine } from '@/lib/haversine'
+import { haversine, cardinalDirection } from '@/lib/haversine'
+import type { PowerEffect } from '@/lib/types'
 
 export async function POST(req: NextRequest) {
   const body = await req.json()
@@ -35,17 +36,66 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Ryan not pinned yet' }, { status: 500 })
   }
 
+  // 3.5 — check for queued power
+  const { data: queueItem } = await supabaseAdmin
+    .from('team_ping_queue')
+    .select('*, power_definitions(*)')
+    .eq('team_id', teamId)
+    .eq('consumed', false)
+    .order('position', { ascending: true })
+    .limit(1)
+    .single()
+
   const distance = Math.round(haversine(lat, lng, game.pinned_lat, game.pinned_lng))
+
+  // 4.5 — apply power effect
+  let responseDistance = distance
+  let direction: string | undefined
+  let activePowerId: string | null = null
+  let activePowerEffect: PowerEffect | null = null
+
+  if (queueItem) {
+    const effect = queueItem.power_definitions?.effect as PowerEffect | undefined
+    if (effect) {
+      activePowerId = queueItem.power_id
+      activePowerEffect = effect
+
+      if (effect.kind === 'fake_distance') {
+        responseDistance = effect.value
+      } else if (effect.kind === 'add_direction') {
+        direction = cardinalDirection(lat, lng, game.pinned_lat, game.pinned_lng)
+      }
+    }
+  }
 
   const { data: ping, error: pingError } = await supabaseAdmin
     .from('pings')
-    .insert({ team_id: teamId, seeker_id: seekerId, lat, lng, distance })
+    .insert({
+      team_id: teamId,
+      seeker_id: seekerId,
+      lat,
+      lng,
+      distance,
+      power_id: activePowerId,
+      power_effect: activePowerEffect,
+    })
     .select()
     .single()
 
   if (pingError || !ping) return NextResponse.json({ error: 'Failed to save ping' }, { status: 500 })
 
+  // mark queue item consumed
+  if (queueItem) {
+    await supabaseAdmin
+      .from('team_ping_queue')
+      .update({ consumed: true, consumed_at: new Date().toISOString(), ping_id: ping.id })
+      .eq('id', queueItem.id)
+  }
+
   await supabaseAdmin.from('teams').update({ can_ping: false }).eq('id', teamId)
 
-  return NextResponse.json({ distance, ping })
+  const response: Record<string, unknown> = { distance: responseDistance, ping }
+  if (direction !== undefined) response.direction = direction
+
+  return NextResponse.json(response)
 }
