@@ -70,6 +70,7 @@ export default function GamePage() {
           teamId={session.teamId}
           seekerId={session.seekerId}
           canPing={canPing}
+          displayName={session.displayName}
           onPingResult={handleNewPing}
         />
         <PhotoUpload teamId={session.teamId} seekerId={session.seekerId} seekerName={session.displayName} />
