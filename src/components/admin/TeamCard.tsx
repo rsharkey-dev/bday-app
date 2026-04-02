@@ -2,6 +2,7 @@
 
 import { Team, Seeker, Ping } from '@/lib/types'
 import { TEAM_COLORS } from '@/lib/constants'
+import TeamPowerPanel from './TeamPowerPanel'
 
 interface TeamCardProps {
   team: Team & { seekers: Seeker[]; pings: Ping[] }
@@ -59,6 +60,8 @@ export default function TeamCard({ team, index, onRecharge, onDelete }: TeamCard
           Delete
         </button>
       </div>
+
+      <TeamPowerPanel teamId={team.id} />
     </div>
   )
 }

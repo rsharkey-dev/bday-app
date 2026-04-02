@@ -7,7 +7,7 @@ export async function GET(
 ) {
   const { teamId } = await params
 
-  const [inventoryResult, queueResult] = await Promise.all([
+  const [inventoryResult, queueResult, shieldsResult] = await Promise.all([
     supabaseAdmin
       .from('team_power_inventory')
       .select('*, power_definitions(*)')
@@ -19,6 +19,11 @@ export async function GET(
       .eq('team_id', teamId)
       .eq('consumed', false)
       .order('position', { ascending: true }),
+    supabaseAdmin
+      .from('team_shields')
+      .select('*, power_definitions(*)')
+      .eq('team_id', teamId)
+      .eq('consumed', false),
   ])
 
   if (inventoryResult.error) {
@@ -27,6 +32,9 @@ export async function GET(
   if (queueResult.error) {
     return NextResponse.json({ error: queueResult.error.message }, { status: 500 })
   }
+  if (shieldsResult.error) {
+    return NextResponse.json({ error: shieldsResult.error.message }, { status: 500 })
+  }
 
-  return NextResponse.json({ inventory: inventoryResult.data, queue: queueResult.data })
+  return NextResponse.json({ inventory: inventoryResult.data, queue: queueResult.data, shields: shieldsResult.data })
 }
