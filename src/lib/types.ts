@@ -50,3 +50,12 @@ export interface Photo {
   status: 'pending' | 'approved' | 'rejected'
   created_at: string
 }
+
+export interface Message {
+  id: string
+  game_id: string
+  seeker_id: string | null
+  display_name: string
+  body: string
+  created_at: string
+}
