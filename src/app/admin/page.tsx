@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import TeamManager from '@/components/admin/TeamManager'
 import PhotoQueue from '@/components/admin/PhotoQueue'
 import PowerGranter from '@/components/admin/PowerGranter'
+import ResetGame from '@/components/admin/ResetGame'
 import { supabase } from '@/lib/supabase/client'
 import { Game, Team, Seeker, Ping } from '@/lib/types'
 
@@ -213,6 +214,11 @@ export default function AdminPage() {
           onRechargeTeam={handleRechargeTeam}
           onRechargeAll={handleRechargeAll}
         />
+      </section>
+
+      <section className="mt-12 pt-8 border-t border-red-900/30">
+        <h2 className="text-lg font-semibold mb-2 text-red-400">Danger Zone</h2>
+        <ResetGame onResetComplete={fetchData} />
       </section>
     </main>
   )
