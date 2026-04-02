@@ -11,6 +11,7 @@ import { Game, Team, Seeker, Ping } from '@/lib/types'
 
 const LocationPicker = dynamic(() => import('@/components/admin/LocationPicker'), { ssr: false })
 const BoundaryEditor = dynamic(() => import('@/components/admin/BoundaryEditor'), { ssr: false })
+const PickupPlacer = dynamic(() => import('@/components/admin/PickupPlacer'), { ssr: false })
 
 type TeamWithRelations = Team & { seekers: Seeker[]; pings: Ping[] }
 
@@ -197,6 +198,12 @@ export default function AdminPage() {
       <section className="mb-8">
         <h2 className="text-lg font-semibold mb-2">Grant Power</h2>
         <PowerGranter teams={teams} />
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Power Pickups</h2>
+        <p className="text-sm text-gray-400 mb-2">Select a power, then click the map to place pickups.</p>
+        <PickupPlacer />
       </section>
 
       <section className="mb-8">

@@ -43,12 +43,18 @@ export async function POST(req: Request) {
       }
     }
 
-    // 8. Delete messages for this game
+    // 8. Delete messages and pickups for this game
     const { error: msgsErr } = await supabaseAdmin
       .from('messages')
       .delete()
       .eq('game_id', GAME_ID)
     if (msgsErr) throw msgsErr
+
+    const { error: pickupsErr } = await supabaseAdmin
+      .from('power_pickups')
+      .delete()
+      .eq('game_id', GAME_ID)
+    if (pickupsErr) throw pickupsErr
 
     // 9. Recharge all teams
     if (teamIds.length > 0) {

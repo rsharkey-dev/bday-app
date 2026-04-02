@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { GAME_ID } from '@/lib/constants'
+import { GAME_ID, PICKUP_RADIUS_METERS } from '@/lib/constants'
 import { haversine, cardinalDirection } from '@/lib/haversine'
 import type { PowerEffect } from '@/lib/types'
 
@@ -94,8 +94,55 @@ export async function POST(req: NextRequest) {
 
   await supabaseAdmin.from('teams').update({ can_ping: false }).eq('id', teamId)
 
+  // Check for nearby unclaimed pickups
+  let claimedPickup: { powerName: string; pickupId: string } | undefined
+
+  const { data: pickups } = await supabaseAdmin
+    .from('power_pickups')
+    .select('id, lat, lng, power_id, power_definitions(name)')
+    .eq('game_id', GAME_ID)
+    .is('claimed_by_team_id', null)
+
+  if (pickups && pickups.length > 0) {
+    let closest: (typeof pickups)[0] | null = null
+    let closestDist = Infinity
+
+    for (const pickup of pickups) {
+      const d = haversine(lat, lng, pickup.lat, pickup.lng)
+      if (d < closestDist) {
+        closestDist = d
+        closest = pickup
+      }
+    }
+
+    if (closest && closestDist <= PICKUP_RADIUS_METERS) {
+      const now = new Date().toISOString()
+      const { data: claimed } = await supabaseAdmin
+        .from('power_pickups')
+        .update({ claimed_by_team_id: teamId, claimed_at: now })
+        .eq('id', closest.id)
+        .is('claimed_by_team_id', null)
+        .select()
+        .single()
+
+      if (claimed) {
+        await supabaseAdmin
+          .from('team_power_inventory')
+          .insert({ team_id: teamId, power_id: closest.power_id, used: false })
+
+        const powerDef = closest.power_definitions as { name: string } | { name: string }[] | null
+        const powerName = Array.isArray(powerDef) ? (powerDef[0]?.name ?? 'Unknown Power') : (powerDef?.name ?? 'Unknown Power')
+        claimedPickup = {
+          powerName,
+          pickupId: closest.id,
+        }
+      }
+    }
+  }
+
   const response: Record<string, unknown> = { distance: responseDistance, ping }
   if (direction !== undefined) response.direction = direction
+  if (claimedPickup !== undefined) response.claimedPickup = claimedPickup
 
   return NextResponse.json(response)
 }
