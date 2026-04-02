@@ -38,20 +38,28 @@ export async function POST(req: NextRequest) {
     }
     resolvedTargetTeamId = targetTeamId
 
-    // Check for an active shield on the target — atomically claim it
+    // Check for an active shield on the target
     const { data: shield } = await supabaseAdmin
       .from('team_shields')
-      .update({ consumed: true, consumed_by_inventory_id: inventoryId })
+      .select('id')
       .eq('team_id', resolvedTargetTeamId)
       .eq('consumed', false)
       .order('created_at', { ascending: true })
       .limit(1)
-      .select()
       .single()
 
     if (shield) {
-      // Redirect: power applies to the attacker instead
-      resolvedTargetTeamId = inventory.team_id
+      // Consume the shield by primary key (optimistic lock via consumed=false)
+      const { error: consumeError } = await supabaseAdmin
+        .from('team_shields')
+        .update({ consumed: true, consumed_by_inventory_id: inventoryId })
+        .eq('id', shield.id)
+        .eq('consumed', false)
+
+      if (!consumeError) {
+        // Redirect: power applies to the attacker instead
+        resolvedTargetTeamId = inventory.team_id
+      }
     }
   } else {
     if (targetTeamId) {
@@ -74,6 +82,7 @@ export async function POST(req: NextRequest) {
           team_id: inventory.team_id,
           inventory_id: inventoryId,
           power_id: inventory.power_id,
+          consumed: false,
         })
         .select()
         .single()
