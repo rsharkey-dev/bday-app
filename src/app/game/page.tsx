@@ -8,10 +8,13 @@ import { TEAM_COLORS } from '@/lib/constants'
 import { useSession } from '@/hooks/useSession'
 import { useTeamRealtime } from '@/hooks/useTeamRealtime'
 import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
+import { useChatRealtime } from '@/hooks/useChatRealtime'
 import TeamInfo from '@/components/seeker/TeamInfo'
 import PingButton from '@/components/seeker/PingButton'
 import PhotoUpload from '@/components/seeker/PhotoUpload'
 import PhotoTimeline from '@/components/seeker/PhotoTimeline'
+import ChatFeed from '@/components/seeker/ChatFeed'
+import CollapsibleSection from '@/components/seeker/CollapsibleSection'
 
 const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
@@ -20,6 +23,7 @@ export default function GamePage() {
   const { session, loading: sessionLoading } = useSession()
   const { pings, canPing, addPing } = useTeamRealtime({ teamId: session?.teamId ?? '' })
   const { photos } = usePhotoRealtime()
+  const { messages } = useChatRealtime()
 
   const [boundary, setBoundary] = useState<[number, number][] | null>(null)
   const [teamColorMap, setTeamColorMap] = useState<Record<string, string>>({})
@@ -74,7 +78,12 @@ export default function GamePage() {
           onPingResult={handleNewPing}
         />
         <PhotoUpload teamId={session.teamId} seekerId={session.seekerId} seekerName={session.displayName} />
-        <PhotoTimeline photos={photos} teamColorMap={teamColorMap} />
+        <CollapsibleSection title="Chat" defaultOpen={true}>
+          <ChatFeed messages={messages} session={session} />
+        </CollapsibleSection>
+        <CollapsibleSection title="Photos" defaultOpen={true}>
+          <PhotoTimeline photos={photos} teamColorMap={teamColorMap} />
+        </CollapsibleSection>
       </div>
     </main>
   )

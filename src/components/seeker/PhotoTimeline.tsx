@@ -20,8 +20,7 @@ function timeAgo(dateStr: string): string {
 
 export default function PhotoTimeline({ photos, teamColorMap }: Props) {
   return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">Photos</h3>
+    <div className="space-y-2">
       {photos.length === 0 && (
         <p className="text-gray-500 text-sm text-center">No photos yet</p>
       )}
