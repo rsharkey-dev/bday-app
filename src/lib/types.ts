@@ -38,6 +38,7 @@ export type PowerEffect =
   | { kind: 'fake_distance'; value: number }
   | { kind: 'add_direction' }
   | { kind: 'uno_reverse' }
+  | { kind: 'scrambled' }
 
 export interface TeamShield {
   id: string

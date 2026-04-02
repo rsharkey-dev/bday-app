@@ -9,6 +9,7 @@ import { useSession } from '@/hooks/useSession'
 import { useTeamRealtime } from '@/hooks/useTeamRealtime'
 import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
 import { useChatRealtime } from '@/hooks/useChatRealtime'
+import { useScrambledEffect } from '@/hooks/useScrambledEffect'
 import TeamInfo from '@/components/seeker/TeamInfo'
 import PingButton from '@/components/seeker/PingButton'
 import PhotoUpload from '@/components/seeker/PhotoUpload'
@@ -16,6 +17,7 @@ import PhotoTimeline from '@/components/seeker/PhotoTimeline'
 import ChatFeed from '@/components/seeker/ChatFeed'
 import CollapsibleSection from '@/components/seeker/CollapsibleSection'
 import PowerInventory from '@/components/seeker/PowerInventory'
+import ScrambledOverlay from '@/components/map/ScrambledOverlay'
 
 const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
@@ -23,6 +25,7 @@ export default function GamePage() {
   const router = useRouter()
   const { session, loading: sessionLoading } = useSession()
   const { pings, canPing, addPing } = useTeamRealtime({ teamId: session?.teamId ?? '' })
+  const { isScrambled } = useScrambledEffect({ teamId: session?.teamId ?? '' })
   const { photos } = usePhotoRealtime()
   const { messages } = useChatRealtime()
 
@@ -70,7 +73,10 @@ export default function GamePage() {
   return (
     <main className="min-h-screen bg-gray-950 text-white flex flex-col">
       <TeamInfo teamName={session.teamName} teamColor={teamColor} displayName={session.displayName} />
-      <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} />
+      <div className="relative">
+        <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} />
+        {isScrambled && <ScrambledOverlay />}
+      </div>
       <div className="p-4 space-y-3">
         {lastDistance !== null && (
           <p className="text-center text-lg">Distance: {lastDistance}m{lastDirection ? ` · ${lastDirection}` : ''}</p>
