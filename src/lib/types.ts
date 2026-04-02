@@ -37,6 +37,17 @@ export interface Ping {
 export type PowerEffect =
   | { kind: 'fake_distance'; value: number }
   | { kind: 'add_direction' }
+  | { kind: 'uno_reverse' }
+
+export interface TeamShield {
+  id: string
+  team_id: string
+  inventory_id: string
+  power_id: string
+  consumed: boolean
+  consumed_by_inventory_id: string | null
+  created_at: string
+}
 
 export interface PowerDefinition {
   id: string
