@@ -10,6 +10,7 @@ import { useTeamRealtime } from '@/hooks/useTeamRealtime'
 import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
 import { useChatRealtime } from '@/hooks/useChatRealtime'
 import { useScrambledEffect } from '@/hooks/useScrambledEffect'
+import { usePickupRealtime } from '@/hooks/usePickupRealtime'
 import TeamInfo from '@/components/seeker/TeamInfo'
 import PingButton from '@/components/seeker/PingButton'
 import PhotoUpload from '@/components/seeker/PhotoUpload'
@@ -28,12 +29,14 @@ export default function GamePage() {
   const { isScrambled } = useScrambledEffect({ teamId: session?.teamId ?? '' })
   const { photos } = usePhotoRealtime()
   const { messages } = useChatRealtime()
+  const { pickups } = usePickupRealtime()
 
   const [boundary, setBoundary] = useState<[number, number][] | null>(null)
   const [teamColorMap, setTeamColorMap] = useState<Record<string, string>>({})
   const [teams, setTeams] = useState<Team[]>([])
   const [lastDistance, setLastDistance] = useState<number | null>(null)
   const [lastDirection, setLastDirection] = useState<string | null>(null)
+  const [foundPower, setFoundPower] = useState<string | null>(null)
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -60,10 +63,14 @@ export default function GamePage() {
       .catch(() => {})
   }, [session])
 
-  function handleNewPing(ping: Ping, direction?: string) {
+  function handleNewPing(ping: Ping, direction?: string, claimedPickup?: { powerName: string; pickupId: string }) {
     addPing(ping)
     setLastDistance(ping.distance)
     setLastDirection(direction ?? null)
+    if (claimedPickup) {
+      setFoundPower(claimedPickup.powerName)
+      setTimeout(() => setFoundPower(null), 4000)
+    }
   }
 
   if (sessionLoading || !session) return null
@@ -74,10 +81,13 @@ export default function GamePage() {
     <main className="min-h-screen bg-gray-950 text-white flex flex-col">
       <TeamInfo teamName={session.teamName} teamColor={teamColor} displayName={session.displayName} />
       <div className="relative">
-        <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} />
+        <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} pickups={pickups} />
         {isScrambled && <ScrambledOverlay />}
       </div>
       <div className="p-4 space-y-3">
+        {foundPower && (
+          <p className="text-center text-lg font-bold text-amber-400">You found a power: {foundPower}!</p>
+        )}
         {lastDistance !== null && (
           <p className="text-center text-lg">Distance: {lastDistance}m{lastDirection ? ` · ${lastDirection}` : ''}</p>
         )}
@@ -86,7 +96,7 @@ export default function GamePage() {
           seekerId={session.seekerId}
           canPing={canPing}
           displayName={session.displayName}
-          onPingResult={handleNewPing}
+          onPingResult={(ping, direction, claimedPickup) => handleNewPing(ping, direction, claimedPickup)}
         />
         <PhotoUpload teamId={session.teamId} seekerId={session.seekerId} seekerName={session.displayName} />
         <CollapsibleSection title="Powers" defaultOpen={false}>

@@ -15,3 +15,5 @@ export const TEAM_COLORS = [
   '#ec4899', // pink
   '#eab308', // yellow
 ] as const
+
+export const PICKUP_RADIUS_METERS = 15

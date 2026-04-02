@@ -4,12 +4,17 @@ import { useState } from 'react'
 import { getCurrentPosition } from '@/lib/geo'
 import { Ping } from '@/lib/types'
 
+interface ClaimedPickup {
+  powerName: string
+  pickupId: string
+}
+
 interface Props {
   teamId: string
   seekerId: string
   canPing: boolean
   displayName: string
-  onPingResult: (ping: Ping, direction?: string) => void
+  onPingResult: (ping: Ping, direction?: string, claimedPickup?: ClaimedPickup) => void
 }
 
 export default function PingButton({ teamId, seekerId, canPing, displayName, onPingResult }: Props) {
@@ -35,7 +40,7 @@ export default function PingButton({ teamId, seekerId, canPing, displayName, onP
       }
       const data = await res.json()
       const ping = { ...data.ping, distance: data.distance }
-      onPingResult(ping, data.direction)
+      onPingResult(ping, data.direction, data.claimedPickup)
     } catch {
       setError('Something went wrong')
     } finally {

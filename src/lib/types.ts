@@ -104,6 +104,17 @@ export type TeamPowerInventoryWithDef = TeamPowerInventory & { power_definitions
 export type TeamPingQueueWithDef = TeamPingQueue & { power_definitions: PowerDefinition }
 export type TeamShieldWithDef = TeamShield & { power_definitions: PowerDefinition }
 
+export interface PowerPickup {
+  id: string
+  game_id: string
+  power_id: string
+  lat: number
+  lng: number
+  claimed_by_team_id: string | null
+  claimed_at: string | null
+  created_at: string
+}
+
 export interface Message {
   id: string
   game_id: string
