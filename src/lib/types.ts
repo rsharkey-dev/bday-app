@@ -100,6 +100,10 @@ export interface Photo {
   created_at: string
 }
 
+export type TeamPowerInventoryWithDef = TeamPowerInventory & { power_definitions: PowerDefinition }
+export type TeamPingQueueWithDef = TeamPingQueue & { power_definitions: PowerDefinition }
+export type TeamShieldWithDef = TeamShield & { power_definitions: PowerDefinition }
+
 export interface Message {
   id: string
   game_id: string
