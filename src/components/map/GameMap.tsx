@@ -1,6 +1,6 @@
 'use client'
 
-import { MapContainer, TileLayer, Polygon, Circle } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon, Circle, CircleMarker, Tooltip } from 'react-leaflet'
 import { MAP_CENTER } from '@/lib/constants'
 import { Ping, Photo } from '@/lib/types'
 import PhotoMarker from './PhotoMarker'
@@ -18,6 +18,14 @@ function approximateCircle(center: [number, number], radiusMeters: number, point
 
 const WORLD_OUTER: [number, number][] = [[90, -180], [90, 180], [-90, 180], [-90, -180]]
 
+interface TeamMarker {
+  teamId: string
+  teamName: string
+  lat: number
+  lng: number
+  color: string
+}
+
 interface Props {
   boundary?: [number, number][] | null
   pings?: Ping[]
@@ -25,9 +33,11 @@ interface Props {
   photos?: Photo[]
   pickups?: { id: string; lat: number; lng: number }[]
   stormCircle?: { center: [number, number]; radius: number } | null
+  teamMarkers?: TeamMarker[]
+  draggable?: boolean
 }
 
-export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [], pickups = [], stormCircle }: Props) {
+export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [], pickups = [], stormCircle, teamMarkers = [], draggable = false }: Props) {
   return (
     <div className="w-full rounded-lg overflow-hidden border border-gray-700" style={{ height: '60vh' }}>
       <MapContainer
@@ -35,7 +45,7 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {}, photo
         zoom={13}
         minZoom={13}
         maxZoom={18}
-        dragging={false}
+        dragging={draggable}
         zoomControl={true}
         scrollWheelZoom={true}
         doubleClickZoom={true}
@@ -75,6 +85,16 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {}, photo
             />
           )
         })}
+        {teamMarkers.map((tm) => (
+          <CircleMarker
+            key={tm.teamId}
+            center={[tm.lat, tm.lng]}
+            radius={10}
+            pathOptions={{ color: tm.color, fillColor: tm.color, fillOpacity: 0.85, weight: 2 }}
+          >
+            <Tooltip permanent direction="top" offset={[0, -12]}>{tm.teamName}</Tooltip>
+          </CircleMarker>
+        ))}
         {photos.map((photo) => (
           <PhotoMarker
             key={photo.id}

@@ -87,7 +87,7 @@ export default function GamePage() {
       <div className="relative">
         <GameMap
           boundary={boundary}
-          pings={pings}
+          pings={[]}
           teamColorMap={teamColorMap}
           photos={photos}
           pickups={pickups}
