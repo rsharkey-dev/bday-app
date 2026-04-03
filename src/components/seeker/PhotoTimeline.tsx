@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Photo } from '@/lib/types'
 
 interface Props {
@@ -22,6 +22,15 @@ function timeAgo(dateStr: string): string {
 export default function PhotoTimeline({ photos, teamColorMap }: Props) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null)
 
+  useEffect(() => {
+    if (selectedPhoto) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => { document.body.style.overflow = '' }
+  }, [selectedPhoto])
+
   return (
     <>
       <div className="space-y-3 max-h-[70vh] overflow-y-auto">
@@ -39,7 +48,7 @@ export default function PhotoTimeline({ photos, teamColorMap }: Props) {
               <img
                 src={getPhotoUrl(photo.storage_path)}
                 alt=""
-                className="w-full object-cover cursor-pointer"
+                className="w-full max-h-48 object-cover cursor-pointer"
                 loading="lazy"
                 onClick={() => setSelectedPhoto(photo)}
               />
@@ -56,6 +65,8 @@ export default function PhotoTimeline({ photos, teamColorMap }: Props) {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
           onClick={() => setSelectedPhoto(null)}
+          onTouchMove={(e) => e.preventDefault()}
+          style={{ touchAction: 'none' }}
         >
           <button
             className="absolute top-4 right-4 text-white text-2xl leading-none p-2"
