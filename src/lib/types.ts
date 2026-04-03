@@ -3,6 +3,10 @@ export interface Game {
   pinned_lat: number | null
   pinned_lng: number | null
   boundary_polygon: [number, number][]
+  circle_phase: number
+  circle_center_lat: number | null
+  circle_center_lng: number | null
+  circle_radius: number | null
   created_at: string
 }
 

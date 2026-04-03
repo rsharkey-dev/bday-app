@@ -74,7 +74,14 @@ export async function POST(req: Request) {
       if (teamsDelErr) throw teamsDelErr
     }
 
-    // 11. Optionally clear boundary
+    // 11. Reset storm state
+    const { error: stormErr } = await supabaseAdmin
+      .from('games')
+      .update({ circle_phase: 0, circle_center_lat: null, circle_center_lng: null, circle_radius: null })
+      .eq('id', GAME_ID)
+    if (stormErr) throw stormErr
+
+    // 12. Optionally clear boundary
     if (clearBoundary) {
       const { error: boundaryErr } = await supabaseAdmin
         .from('games')
