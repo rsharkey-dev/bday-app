@@ -34,9 +34,10 @@ export interface Props {
   pickups?: { id: string; lat: number; lng: number }[]
   stormCircle?: { center: [number, number]; radius: number } | null
   teamMarkers?: TeamMarker[]
+  draggable?: boolean
 }
 
-export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [], pickups = [], stormCircle, teamMarkers = [] }: Props) {
+export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [], pickups = [], stormCircle, teamMarkers = [], draggable = true }: Props) {
   return (
     <div className="w-full rounded-lg overflow-hidden border border-gray-700" style={{ height: '60vh' }}>
       <MapContainer
