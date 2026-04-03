@@ -26,7 +26,7 @@ interface TeamMarker {
   color: string
 }
 
-interface Props {
+export interface Props {
   boundary?: [number, number][] | null
   pings?: Ping[]
   teamColorMap?: Record<string, string>
@@ -45,7 +45,7 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {}, photo
         zoom={13}
         minZoom={13}
         maxZoom={18}
-        dragging={true}
+        dragging={draggable}
         zoomControl={true}
         scrollWheelZoom={true}
         doubleClickZoom={true}

@@ -21,6 +21,7 @@ import CollapsibleSection from '@/components/seeker/CollapsibleSection'
 import PowerInventory from '@/components/seeker/PowerInventory'
 import ScrambledOverlay from '@/components/map/ScrambledOverlay'
 import StormAdvancePopup from '@/components/seeker/StormAdvancePopup'
+import WelcomePopup from '@/components/seeker/WelcomePopup'
 
 const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
@@ -41,12 +42,21 @@ export default function GamePage() {
   const [lastDirection, setLastDirection] = useState<string | null>(null)
   const [foundPower, setFoundPower] = useState<string | null>(null)
   const [teamMarkers, setTeamMarkers] = useState<{ teamId: string; teamName: string; lat: number; lng: number; color: string }[]>([])
+  const [showWelcome, setShowWelcome] = useState(false)
 
   useEffect(() => {
     if (!sessionLoading && !session) {
       router.replace('/')
     }
+    if (!sessionLoading && session && !localStorage.getItem('welcome_seen')) {
+      setShowWelcome(true)
+    }
   }, [session, sessionLoading, router])
+
+  function dismissWelcome() {
+    localStorage.setItem('welcome_seen', '1')
+    setShowWelcome(false)
+  }
 
   useEffect(() => {
     if (!session) return
@@ -88,6 +98,7 @@ export default function GamePage() {
   return (
     <main className="min-h-screen bg-gray-950 text-white flex flex-col">
       <TeamInfo teamName={session.teamName} teamColor={teamColor} displayName={session.displayName} />
+      {showWelcome && <WelcomePopup onDismiss={dismissWelcome} />}
       {justAdvanced && <StormAdvancePopup onDismiss={dismissAdvance} />}
       <div className="relative">
         <GameMap
