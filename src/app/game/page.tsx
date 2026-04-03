@@ -40,6 +40,7 @@ export default function GamePage() {
   const [lastDistance, setLastDistance] = useState<number | null>(null)
   const [lastDirection, setLastDirection] = useState<string | null>(null)
   const [foundPower, setFoundPower] = useState<string | null>(null)
+  const [teamMarkers, setTeamMarkers] = useState<{ teamId: string; teamName: string; lat: number; lng: number; color: string }[]>([])
 
   useEffect(() => {
     if (!sessionLoading && !session) {
@@ -65,6 +66,10 @@ export default function GamePage() {
       })
       .catch(() => {})
   }, [session])
+
+  function handleUav(markers: { teamId: string; teamName: string; lat: number; lng: number }[]) {
+    setTeamMarkers(markers.map((m) => ({ ...m, color: teamColorMap[m.teamId] ?? '#888' })))
+  }
 
   function handleNewPing(ping: Ping, direction?: string, claimedPickup?: { powerName: string; pickupId: string }) {
     addPing(ping)
@@ -92,6 +97,7 @@ export default function GamePage() {
           photos={photos}
           pickups={pickups}
           stormCircle={circleCenter && circleRadius != null ? { center: circleCenter, radius: circleRadius } : null}
+          teamMarkers={teamMarkers}
         />
         {isScrambled && <ScrambledOverlay />}
       </div>
@@ -111,7 +117,7 @@ export default function GamePage() {
         />
         <PhotoUpload teamId={session.teamId} seekerId={session.seekerId} seekerName={session.displayName} />
         <CollapsibleSection title="Powers" defaultOpen={false}>
-          <PowerInventory teamId={session.teamId} teams={teams} />
+          <PowerInventory teamId={session.teamId} teams={teams} onUav={handleUav} />
         </CollapsibleSection>
         <CollapsibleSection title="Chat" defaultOpen={true}>
           <ChatFeed messages={messages} session={session} />

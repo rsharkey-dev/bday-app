@@ -43,6 +43,9 @@ export type PowerEffect =
   | { kind: 'add_direction' }
   | { kind: 'uno_reverse' }
   | { kind: 'scrambled' }
+  | { kind: 'overshield' }
+  | { kind: 'sticky_fingers' }
+  | { kind: 'uav' }
 
 export interface TeamShield {
   id: string
