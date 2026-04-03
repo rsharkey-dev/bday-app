@@ -10,6 +10,7 @@ import ChatFeed from '@/components/seeker/ChatFeed'
 import { supabase } from '@/lib/supabase/client'
 import { Game, Team, Seeker, Ping, Session } from '@/lib/types'
 import { TEAM_COLORS } from '@/lib/constants'
+import type { Props as GameMapProps } from '@/components/map/GameMap'
 import { useChatRealtime } from '@/hooks/useChatRealtime'
 import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
 import { usePickupRealtime } from '@/hooks/usePickupRealtime'
@@ -18,7 +19,7 @@ import { useStormRealtime } from '@/hooks/useStormRealtime'
 const LocationPicker = dynamic(() => import('@/components/admin/LocationPicker'), { ssr: false })
 const BoundaryEditor = dynamic(() => import('@/components/admin/BoundaryEditor'), { ssr: false })
 const PickupPlacer = dynamic(() => import('@/components/admin/PickupPlacer'), { ssr: false })
-const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
+const GameMap = dynamic<GameMapProps>(() => import('@/components/map/GameMap'), { ssr: false })
 
 type TeamWithRelations = Team & { seekers: Seeker[]; pings: Ping[] }
 
