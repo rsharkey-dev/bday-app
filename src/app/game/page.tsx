@@ -27,7 +27,7 @@ const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false }
 export default function GamePage() {
   const router = useRouter()
   const { session, loading: sessionLoading } = useSession()
-  const { pings, canPing, addPing } = useTeamRealtime({ teamId: session?.teamId ?? '' })
+  const { canPing, addPing } = useTeamRealtime({ teamId: session?.teamId ?? '' })
   const { isScrambled } = useScrambledEffect({ teamId: session?.teamId ?? '' })
   const { photos } = usePhotoRealtime()
   const { messages } = useChatRealtime()

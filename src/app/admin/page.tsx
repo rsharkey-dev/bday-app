@@ -44,8 +44,6 @@ export default function AdminPage() {
     return m
   }, [teams])
 
-  const allPings = useMemo(() => teams.flatMap(t => t.pings), [teams])
-
   const teamMarkers = useMemo(() =>
     teams
       .filter(t => t.pings.length > 0)
