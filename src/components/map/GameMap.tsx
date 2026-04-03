@@ -45,7 +45,7 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {}, photo
         zoom={13}
         minZoom={13}
         maxZoom={18}
-        dragging={draggable}
+        dragging={true}
         zoomControl={true}
         scrollWheelZoom={true}
         doubleClickZoom={true}
