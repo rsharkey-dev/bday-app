@@ -11,6 +11,7 @@ import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
 import { useChatRealtime } from '@/hooks/useChatRealtime'
 import { useScrambledEffect } from '@/hooks/useScrambledEffect'
 import { usePickupRealtime } from '@/hooks/usePickupRealtime'
+import { useStormRealtime } from '@/hooks/useStormRealtime'
 import TeamInfo from '@/components/seeker/TeamInfo'
 import PingButton from '@/components/seeker/PingButton'
 import PhotoUpload from '@/components/seeker/PhotoUpload'
@@ -19,6 +20,7 @@ import ChatFeed from '@/components/seeker/ChatFeed'
 import CollapsibleSection from '@/components/seeker/CollapsibleSection'
 import PowerInventory from '@/components/seeker/PowerInventory'
 import ScrambledOverlay from '@/components/map/ScrambledOverlay'
+import StormAdvancePopup from '@/components/seeker/StormAdvancePopup'
 
 const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
@@ -30,6 +32,7 @@ export default function GamePage() {
   const { photos } = usePhotoRealtime()
   const { messages } = useChatRealtime()
   const { pickups } = usePickupRealtime()
+  const { circleCenter, circleRadius, justAdvanced, dismissAdvance } = useStormRealtime()
 
   const [boundary, setBoundary] = useState<[number, number][] | null>(null)
   const [teamColorMap, setTeamColorMap] = useState<Record<string, string>>({})
@@ -80,8 +83,16 @@ export default function GamePage() {
   return (
     <main className="min-h-screen bg-gray-950 text-white flex flex-col">
       <TeamInfo teamName={session.teamName} teamColor={teamColor} displayName={session.displayName} />
+      {justAdvanced && <StormAdvancePopup onDismiss={dismissAdvance} />}
       <div className="relative">
-        <GameMap boundary={boundary} pings={pings} teamColorMap={teamColorMap} photos={photos} pickups={pickups} />
+        <GameMap
+          boundary={boundary}
+          pings={pings}
+          teamColorMap={teamColorMap}
+          photos={photos}
+          pickups={pickups}
+          stormCircle={circleCenter && circleRadius != null ? { center: circleCenter, radius: circleRadius } : null}
+        />
         {isScrambled && <ScrambledOverlay />}
       </div>
       <div className="p-4 space-y-3">

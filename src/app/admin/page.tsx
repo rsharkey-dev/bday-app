@@ -24,6 +24,7 @@ export default function AdminPage() {
   const [teams, setTeams] = useState<TeamWithRelations[]>([])
 
   const [boundaryPoints, setBoundaryPoints] = useState<[number, number][]>([])
+  const [stormAdvancing, setStormAdvancing] = useState(false)
 
   useEffect(() => {
     if (localStorage.getItem('admin_authed') === 'true') {
@@ -139,6 +140,16 @@ export default function AdminPage() {
     await fetchData()
   }
 
+  const handleAdvanceStorm = async () => {
+    setStormAdvancing(true)
+    try {
+      await fetch('/api/admin/storm/advance', { method: 'POST' })
+      await fetchData()
+    } finally {
+      setStormAdvancing(false)
+    }
+  }
+
   if (!authed) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-950 text-white">
@@ -204,6 +215,24 @@ export default function AdminPage() {
         <h2 className="text-lg font-semibold mb-2">Power Pickups</h2>
         <p className="text-sm text-gray-400 mb-2">Select a power, then click the map to place pickups.</p>
         <PickupPlacer />
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Storm Circle</h2>
+        <p className="text-sm text-gray-400 mb-2">
+          Phase {game?.circle_phase ?? 0} / 8
+        </p>
+        <button
+          onClick={handleAdvanceStorm}
+          disabled={stormAdvancing || (game?.circle_phase ?? 0) >= 8}
+          className="bg-red-700 hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-2 px-4 rounded"
+        >
+          {stormAdvancing
+            ? 'Advancing...'
+            : (game?.circle_phase ?? 0) === 0
+            ? 'Start Storm'
+            : 'Advance Circle'}
+        </button>
       </section>
 
       <section className="mb-8">

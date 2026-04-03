@@ -6,15 +6,28 @@ import { Ping, Photo } from '@/lib/types'
 import PhotoMarker from './PhotoMarker'
 import PickupMarker from './PickupMarker'
 
+function approximateCircle(center: [number, number], radiusMeters: number, points = 64): [number, number][] {
+  const R = 6371000
+  const dLat = (radiusMeters / R) * (180 / Math.PI)
+  const dLng = dLat / Math.cos((center[0] * Math.PI) / 180)
+  return Array.from({ length: points }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / points
+    return [center[0] + dLat * Math.cos(angle), center[1] + dLng * Math.sin(angle)] as [number, number]
+  })
+}
+
+const WORLD_OUTER: [number, number][] = [[90, -180], [90, 180], [-90, 180], [-90, -180]]
+
 interface Props {
   boundary?: [number, number][] | null
   pings?: Ping[]
   teamColorMap?: Record<string, string>
   photos?: Photo[]
   pickups?: { id: string; lat: number; lng: number }[]
+  stormCircle?: { center: [number, number]; radius: number } | null
 }
 
-export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [], pickups = [] }: Props) {
+export default function GameMap({ boundary, pings = [], teamColorMap = {}, photos = [], pickups = [], stormCircle }: Props) {
   return (
     <div className="w-full rounded-lg overflow-hidden border border-gray-700" style={{ height: '60vh' }}>
       <MapContainer
@@ -35,6 +48,19 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {}, photo
             positions={boundary}
             pathOptions={{ color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.08, dashArray: '8, 4' }}
           />
+        )}
+        {stormCircle && (
+          <>
+            <Polygon
+              positions={[WORLD_OUTER, approximateCircle(stormCircle.center, stormCircle.radius)]}
+              pathOptions={{ color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.3, weight: 0 }}
+            />
+            <Circle
+              center={stormCircle.center}
+              radius={stormCircle.radius}
+              pathOptions={{ color: '#ef4444', fill: false, weight: 2, dashArray: '6, 4' }}
+            />
+          </>
         )}
         {pings.map((ping) => {
           const color = teamColorMap[ping.team_id] ?? '#ffffff'
