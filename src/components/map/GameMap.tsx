@@ -33,11 +33,13 @@ export default function GameMap({ boundary, pings = [], teamColorMap = {}, photo
       <MapContainer
         center={[MAP_CENTER[0] + 0.01, MAP_CENTER[1]]}
         zoom={13}
+        minZoom={13}
+        maxZoom={18}
         dragging={false}
-        zoomControl={false}
-        scrollWheelZoom={false}
-        doubleClickZoom={false}
-        touchZoom={false}
+        zoomControl={true}
+        scrollWheelZoom={true}
+        doubleClickZoom={true}
+        touchZoom={true}
         keyboard={false}
         boxZoom={false}
         style={{ height: '100%', width: '100%' }}
