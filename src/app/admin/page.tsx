@@ -1,17 +1,24 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import TeamManager from '@/components/admin/TeamManager'
 import PhotoQueue from '@/components/admin/PhotoQueue'
 import PowerGranter from '@/components/admin/PowerGranter'
 import ResetGame from '@/components/admin/ResetGame'
+import ChatFeed from '@/components/seeker/ChatFeed'
 import { supabase } from '@/lib/supabase/client'
-import { Game, Team, Seeker, Ping } from '@/lib/types'
+import { Game, Team, Seeker, Ping, Session } from '@/lib/types'
+import { TEAM_COLORS } from '@/lib/constants'
+import { useChatRealtime } from '@/hooks/useChatRealtime'
+import { usePhotoRealtime } from '@/hooks/usePhotoRealtime'
+import { usePickupRealtime } from '@/hooks/usePickupRealtime'
+import { useStormRealtime } from '@/hooks/useStormRealtime'
 
 const LocationPicker = dynamic(() => import('@/components/admin/LocationPicker'), { ssr: false })
 const BoundaryEditor = dynamic(() => import('@/components/admin/BoundaryEditor'), { ssr: false })
 const PickupPlacer = dynamic(() => import('@/components/admin/PickupPlacer'), { ssr: false })
+const GameMap = dynamic(() => import('@/components/map/GameMap'), { ssr: false })
 
 type TeamWithRelations = Team & { seekers: Seeker[]; pings: Ping[] }
 
@@ -25,6 +32,36 @@ export default function AdminPage() {
 
   const [boundaryPoints, setBoundaryPoints] = useState<[number, number][]>([])
   const [stormAdvancing, setStormAdvancing] = useState(false)
+
+  const { messages } = useChatRealtime()
+  const { photos } = usePhotoRealtime()
+  const { pickups } = usePickupRealtime()
+  const { circleCenter, circleRadius } = useStormRealtime()
+
+  const teamColorMap = useMemo(() => {
+    const m: Record<string, string> = {}
+    teams.forEach((t, i) => { m[t.id] = TEAM_COLORS[i % TEAM_COLORS.length] })
+    return m
+  }, [teams])
+
+  const allPings = useMemo(() => teams.flatMap(t => t.pings), [teams])
+
+  const teamMarkers = useMemo(() =>
+    teams
+      .filter(t => t.pings.length > 0)
+      .map(t => {
+        const latest = t.pings.reduce((a, b) => a.created_at > b.created_at ? a : b)
+        return { teamId: t.id, teamName: t.name, lat: latest.lat, lng: latest.lng, color: teamColorMap[t.id] ?? '#ffffff' }
+      }),
+    [teams, teamColorMap]
+  )
+
+  const adminSession = useMemo(() => ({
+    teamId: '',
+    seekerId: null,
+    displayName: 'Admin',
+    teamName: '',
+  }) as unknown as Session, [])
 
   useEffect(() => {
     if (localStorage.getItem('admin_authed') === 'true') {
@@ -180,6 +217,20 @@ export default function AdminPage() {
       <h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
 
       <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Live Game Map</h2>
+        <GameMap
+          boundary={game?.boundary_polygon}
+          pings={[]}
+          teamColorMap={teamColorMap}
+          photos={photos}
+          pickups={pickups}
+          stormCircle={circleCenter && circleRadius != null ? { center: circleCenter, radius: circleRadius } : null}
+          teamMarkers={teamMarkers}
+          draggable={true}
+        />
+      </section>
+
+      <section className="mb-8">
         <h2 className="text-lg font-semibold mb-2">Your Location</h2>
         <p className="text-sm text-gray-400 mb-2">Click the map to set your hiding spot.</p>
         <LocationPicker
@@ -239,6 +290,11 @@ export default function AdminPage() {
         <h2 className="text-lg font-semibold mb-2">Photo Approvals</h2>
         <p className="text-sm text-gray-400 mb-2">Review and approve photos from seekers.</p>
         <PhotoQueue />
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Chat</h2>
+        <ChatFeed messages={messages} session={adminSession} />
       </section>
 
       <section>
