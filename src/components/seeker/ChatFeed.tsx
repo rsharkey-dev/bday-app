@@ -20,10 +20,12 @@ function formatTime(dateStr: string): string {
 export default function ChatFeed({ messages, session }: Props) {
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight
+    }
   }, [messages])
 
   async function handleSend() {
@@ -49,7 +51,7 @@ export default function ChatFeed({ messages, session }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="max-h-[40vh] overflow-y-auto space-y-1">
+      <div ref={containerRef} className="max-h-[40vh] overflow-y-auto space-y-1">
         {messages.length === 0 && (
           <p className="text-gray-500 text-sm text-center">No messages yet</p>
         )}
@@ -62,7 +64,6 @@ export default function ChatFeed({ messages, session }: Props) {
             <p className="text-sm text-gray-300 break-words">{msg.body}</p>
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
       <div className="flex gap-2">
         <input
