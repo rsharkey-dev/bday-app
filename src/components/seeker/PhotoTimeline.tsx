@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Photo } from '@/lib/types'
 
 interface Props {
@@ -19,34 +20,58 @@ function timeAgo(dateStr: string): string {
 }
 
 export default function PhotoTimeline({ photos, teamColorMap }: Props) {
+  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null)
+
   return (
-    <div className="space-y-2">
-      {photos.length === 0 && (
-        <p className="text-gray-500 text-sm text-center">No photos yet</p>
-      )}
-      <div className="space-y-2 max-h-[40vh] overflow-y-auto">
+    <>
+      <div className="space-y-3 max-h-[70vh] overflow-y-auto">
+        {photos.length === 0 && (
+          <p className="text-gray-500 text-sm text-center">No photos yet</p>
+        )}
         {photos.map((photo) => {
           const color = teamColorMap[photo.team_id] ?? '#ffffff'
           return (
             <div
               key={photo.id}
-              className="flex items-start gap-3 bg-gray-900 rounded-lg p-2"
-              style={{ borderLeft: `4px solid ${color}` }}
+              className="bg-gray-900 rounded-lg overflow-hidden"
+              style={{ borderTop: `3px solid ${color}` }}
             >
               <img
                 src={getPhotoUrl(photo.storage_path)}
                 alt=""
-                className="w-16 h-16 object-cover rounded"
+                className="w-full object-cover cursor-pointer"
                 loading="lazy"
+                onClick={() => setSelectedPhoto(photo)}
               />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">{photo.seeker_name}</p>
+              <div className="px-3 py-2">
+                <p className="text-sm font-medium text-white">{photo.seeker_name}</p>
                 <p className="text-xs text-gray-400">{timeAgo(photo.created_at)}</p>
               </div>
             </div>
           )
         })}
       </div>
-    </div>
+
+      {selectedPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+          onClick={() => setSelectedPhoto(null)}
+        >
+          <button
+            className="absolute top-4 right-4 text-white text-2xl leading-none p-2"
+            onClick={() => setSelectedPhoto(null)}
+            aria-label="Close"
+          >
+            &times;
+          </button>
+          <img
+            src={getPhotoUrl(selectedPhoto.storage_path)}
+            alt=""
+            className="max-w-full max-h-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </>
   )
 }
