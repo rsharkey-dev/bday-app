@@ -16,14 +16,17 @@ interface InventoryItem {
 interface Props {
   teamId: string
   teams: Team[]
+  onUav?: (markers: { teamId: string; teamName: string; lat: number; lng: number }[]) => void
 }
 
-export default function PowerInventory({ teamId, teams }: Props) {
+export default function PowerInventory({ teamId, teams, onUav }: Props) {
   const [inventory, setInventory] = useState<InventoryItem[]>([])
   const [selected, setSelected] = useState<InventoryItem | null>(null)
   const [targetTeamId, setTargetTeamId] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
+  const [successMsg, setSuccessMsg] = useState('Power used!')
+  const [teamsWithPowers, setTeamsWithPowers] = useState<string[]>([])
 
   useEffect(() => {
     if (!teamId) return
@@ -62,6 +65,15 @@ export default function PowerInventory({ teamId, teams }: Props) {
     setTargetTeamId('')
     setStatus('idle')
     setErrorMsg('')
+    setSuccessMsg('Power used!')
+    if (item.power_definitions.effect?.kind === 'sticky_fingers') {
+      fetch('/api/teams/with-powers')
+        .then((r) => r.json())
+        .then((data) => setTeamsWithPowers(data.teamIds ?? []))
+        .catch(() => {})
+    } else {
+      setTeamsWithPowers([])
+    }
   }
 
   function handleBack() {
@@ -94,6 +106,16 @@ export default function PowerInventory({ teamId, teams }: Props) {
         return
       }
 
+      const data = await res.json()
+      if (data.blocked) {
+        setSuccessMsg('Power blocked by Overshield!')
+      } else if (data.stolen) {
+        setSuccessMsg(`Stole: ${data.stolenPowerName}!`)
+      } else if (data.uav) {
+        onUav?.(data.teamMarkers)
+        setSuccessMsg('UAV deployed!')
+      }
+
       setInventory((prev) => prev.filter((item) => item.id !== selected.id))
       setStatus('success')
       setTimeout(() => {
@@ -107,6 +129,10 @@ export default function PowerInventory({ teamId, teams }: Props) {
   }
 
   const otherTeams = teams.filter((t) => t.id !== teamId)
+  const isStickyFingers = selected?.power_definitions.effect?.kind === 'sticky_fingers'
+  const targetableTeams = isStickyFingers
+    ? otherTeams.filter((t) => teamsWithPowers.includes(t.id))
+    : otherTeams
 
   if (selected) {
     const power = selected.power_definitions
@@ -130,15 +156,18 @@ export default function PowerInventory({ teamId, teams }: Props) {
             className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-white text-sm"
           >
             <option value="">Select target team...</option>
-            {otherTeams.map((t) => (
+            {targetableTeams.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>
             ))}
           </select>
         )}
+        {isStickyFingers && targetableTeams.length === 0 && (
+          <p className="text-yellow-400 text-xs">No teams have powers to steal.</p>
+        )}
         {status === 'success' ? (
-          <p className="text-green-400 text-sm text-center">Power used!</p>
+          <p className="text-green-400 text-sm text-center">{successMsg}</p>
         ) : (
           <button
             onClick={handleConfirm}
