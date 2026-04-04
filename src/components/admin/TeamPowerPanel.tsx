@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { TeamPowerInventoryWithDef, TeamPingQueueWithDef, TeamShieldWithDef } from '@/lib/types'
+import { supabase } from '@/lib/supabase/client'
 import PowerInventoryList from './PowerInventoryList'
 import PowerQueueList from './PowerQueueList'
 
@@ -15,6 +16,7 @@ export default function TeamPowerPanel({ teamId }: { teamId: string }) {
   const [expanded, setExpanded] = useState(false)
   const [data, setData] = useState<PowerData | null>(null)
   const [loading, setLoading] = useState(false)
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
 
   const fetchData = useCallback(async () => {
     setLoading(true)
@@ -24,8 +26,33 @@ export default function TeamPowerPanel({ teamId }: { teamId: string }) {
     setLoading(false)
   }, [teamId])
 
+  useEffect(() => {
+    if (!expanded) {
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current)
+        channelRef.current = null
+      }
+      return
+    }
+
+    fetchData()
+
+    const channel = supabase
+      .channel(`admin-powers-${teamId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_power_inventory', filter: `team_id=eq.${teamId}` }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_ping_queue', filter: `team_id=eq.${teamId}` }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_shields', filter: `team_id=eq.${teamId}` }, () => fetchData())
+      .subscribe()
+
+    channelRef.current = channel
+
+    return () => {
+      supabase.removeChannel(channel)
+      channelRef.current = null
+    }
+  }, [expanded, teamId, fetchData])
+
   function toggle() {
-    if (!expanded && !data) fetchData()
     setExpanded(e => !e)
   }
 

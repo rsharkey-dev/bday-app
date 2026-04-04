@@ -33,7 +33,7 @@ export default function GamePage() {
   const { photos } = usePhotoRealtime()
   const { messages } = useChatRealtime()
   const { pickups } = usePickupRealtime()
-  const { circleCenter, circleRadius, justAdvanced, dismissAdvance } = useStormRealtime()
+  const { circleCenter, circleRadius, circlePhase, justAdvanced, dismissAdvance } = useStormRealtime()
 
   const [boundary, setBoundary] = useState<[number, number][] | null>(null)
   const [teamColorMap, setTeamColorMap] = useState<Record<string, string>>({})
@@ -53,9 +53,18 @@ export default function GamePage() {
     }
   }, [session, sessionLoading, router])
 
+  // Force welcome popup open whenever game hasn't started
+  useEffect(() => {
+    if (circlePhase < 1) {
+      setShowWelcome(true)
+    }
+  }, [circlePhase])
+
   function dismissWelcome() {
+    if (circlePhase < 1) return
     localStorage.setItem('welcome_seen', '1')
     setShowWelcome(false)
+    dismissAdvance()
   }
 
   useEffect(() => {
@@ -98,8 +107,8 @@ export default function GamePage() {
   return (
     <main className="min-h-screen bg-gray-950 text-white flex flex-col">
       <TeamInfo teamName={session.teamName} teamColor={teamColor} displayName={session.displayName} />
-      {showWelcome && <WelcomePopup onDismiss={dismissWelcome} />}
-      {justAdvanced && <StormAdvancePopup onDismiss={dismissAdvance} />}
+      {showWelcome && <WelcomePopup onDismiss={dismissWelcome} gameStarted={circlePhase >= 1} />}
+      {justAdvanced && !showWelcome && <StormAdvancePopup onDismiss={dismissAdvance} />}
       <div className="relative">
         <GameMap
           boundary={boundary}
